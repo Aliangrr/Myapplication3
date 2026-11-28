@@ -1,0 +1,19 @@
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+**/build
+/.hvigor
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+
+# Local preview and verification artifacts
+/*.png
+/*.jpg
+/*.jpeg
+/layout_myapp.json
+/news-layout*.json
