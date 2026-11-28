@@ -1,3 +1,5 @@
+import { http } from '@kit.NetworkKit';
+
 class NewsItem {
   id: number
   title: string
@@ -8,6 +10,12 @@ class NewsItem {
     this.title = title
     this.content = content
   }
+}
+
+interface PostResponse {
+  id: number
+  title: string
+  body: string
 }
 
 @Component
@@ -44,12 +52,15 @@ struct PostCard {
 @Entry
 @Component
 struct Index {
+  private readonly requestUrl: string = 'https://jsonplaceholder.typicode.com/posts';
+
   @State newsList: NewsItem[] = []
   @State loading: boolean = true
   @State errorMessage: string = ''
 
   aboutToAppear(): void {
     this.loadMockNews()
+    this.fetchNetworkNews(false)
   }
 
   private createMockNews(): NewsItem[] {
@@ -87,9 +98,79 @@ struct Index {
     }
   }
 
+  private async fetchNetworkNews(showLoading: boolean): Promise<void> {
+    if (showLoading) {
+      this.loading = true
+    }
+    this.errorMessage = ''
+
+    const request: http.HttpRequest = http.createHttp()
+    try {
+      const response: http.HttpResponse = await request.request(this.requestUrl, {
+        method: http.RequestMethod.GET,
+        expectDataType: http.HttpDataType.STRING,
+        connectTimeout: 5000,
+        readTimeout: 5000,
+        usingCache: false
+      })
+
+      if (response.responseCode !== http.ResponseCode.OK) {
+        throw new Error('网络请求状态码异常：' + response.responseCode)
+      }
+
+      const resultText: string = response.result as string
+      const posts: PostResponse[] = JSON.parse(resultText) as PostResponse[]
+      if (posts.length === 0) {
+        throw new Error('接口未返回新闻数据')
+      }
+
+      this.newsList = posts.map((item: PostResponse) =>
+        new NewsItem(item.id, item.title, item.body))
+      this.errorMessage = ''
+    } catch (error) {
+      console.error('新闻网络请求失败：' + JSON.stringify(error))
+      this.errorMessage = '网络请求失败，当前继续显示本地中文新闻'
+    } finally {
+      request.destroy()
+      if (showLoading) {
+        this.loading = false
+      }
+    }
+  }
+
   build() {
     Scroll() {
       Column() {
+        Row({ space: 10 }) {
+          Text('课程新闻')
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#222222')
+            .layoutWeight(1)
+
+          Button('刷新网络数据')
+            .fontSize(13)
+            .height(34)
+            .fontColor('#ffffff')
+            .backgroundColor('#2f6fed')
+            .onClick(() => {
+              this.fetchNetworkNews(true)
+            })
+        }
+        .width('100%')
+        .margin({ bottom: 12 })
+
+        if (this.errorMessage.length > 0) {
+          Text(this.errorMessage)
+            .fontSize(14)
+            .fontColor('#c0392b')
+            .width('100%')
+            .padding(12)
+            .borderRadius(8)
+            .backgroundColor('#fdeceb')
+            .margin({ bottom: 12 })
+        }
+
         if (this.loading) {
           Column({ space: 12 }) {
             LoadingProgress()
@@ -103,13 +184,6 @@ struct Index {
           }
           .width('100%')
           .margin({ top: 60 })
-        } else if (this.errorMessage.length > 0) {
-          Text(this.errorMessage)
-            .fontSize(16)
-            .fontColor('#c0392b')
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .margin({ top: 60 })
         } else {
           ForEach(this.newsList, (item: NewsItem) => {
             PostCard({ item: item })
