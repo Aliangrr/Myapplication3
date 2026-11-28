@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "PostNewAppAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "PostNewAppAbility_label",
+      "value": "label"
+    }
+  ]
+}
