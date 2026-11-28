@@ -40,6 +40,13 @@ struct PostCard {
         .lineHeight(21)
         .maxLines(3)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Text('查看详情')
+        .fontSize(13)
+        .fontColor('#2f6fed')
+        .width('100%')
+        .textAlign(TextAlign.End)
+        .margin({ top: 10 })
     }
     .width('100%')
     .padding(14)
@@ -49,14 +56,49 @@ struct PostCard {
   }
 }
 
+@Component
+struct NewsDetailPage {
+  @Prop item: NewsItem
+
+  build() {
+    NavDestination() {
+      Scroll() {
+        Column() {
+          Text(this.item.title)
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#222222')
+            .width('100%')
+            .lineHeight(34)
+            .margin({ bottom: 18 })
+
+          Text(this.item.content)
+            .fontSize(17)
+            .fontColor('#555555')
+            .width('100%')
+            .lineHeight(29)
+        }
+        .width('100%')
+        .padding(20)
+      }
+      .width('100%')
+      .height('100%')
+    }
+    .title('新闻详情')
+    .backgroundColor('#f4f4f4')
+  }
+}
+
 @Entry
 @Component
 struct Index {
   private readonly requestUrl: string = 'https://jsonplaceholder.typicode.com/posts';
+  private pathStack: NavPathStack = new NavPathStack();
 
   @State newsList: NewsItem[] = []
   @State loading: boolean = true
   @State errorMessage: string = ''
+  @State selectedNews: NewsItem = new NewsItem(0, '', '')
 
   aboutToAppear(): void {
     this.loadMockNews()
@@ -138,61 +180,87 @@ struct Index {
     }
   }
 
+  private openNewsDetail(item: NewsItem): void {
+    this.selectedNews = item
+    this.pathStack.pushPathByName('NewsDetail', item)
+  }
+
+  @Builder
+  pageMap(name: string) {
+    if (name === 'NewsDetail') {
+      NewsDetailPage({ item: this.selectedNews })
+    }
+  }
+
   build() {
-    Scroll() {
-      Column() {
-        Row({ space: 10 }) {
-          Text('课程新闻')
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#222222')
-            .layoutWeight(1)
+    Navigation(this.pathStack) {
+      Scroll() {
+        Column() {
+          Row({ space: 10 }) {
+            Text('课程新闻')
+              .fontSize(22)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#222222')
+              .layoutWeight(1)
 
-          Button('刷新网络数据')
-            .fontSize(13)
-            .height(34)
-            .fontColor('#ffffff')
-            .backgroundColor('#2f6fed')
-            .onClick(() => {
-              this.fetchNetworkNews(true)
-            })
-        }
-        .width('100%')
-        .margin({ bottom: 12 })
-
-        if (this.errorMessage.length > 0) {
-          Text(this.errorMessage)
-            .fontSize(14)
-            .fontColor('#c0392b')
-            .width('100%')
-            .padding(12)
-            .borderRadius(8)
-            .backgroundColor('#fdeceb')
-            .margin({ bottom: 12 })
-        }
-
-        if (this.loading) {
-          Column({ space: 12 }) {
-            LoadingProgress()
-              .width(36)
-              .height(36)
-              .color('#2f6fed')
-
-            Text('加载中...')
-              .fontSize(16)
-              .fontColor('#666666')
+            Button('刷新网络数据')
+              .fontSize(13)
+              .height(34)
+              .fontColor('#ffffff')
+              .backgroundColor('#2f6fed')
+              .onClick(() => {
+                this.fetchNetworkNews(true)
+              })
           }
           .width('100%')
-          .margin({ top: 60 })
-        } else {
-          ForEach(this.newsList, (item: NewsItem) => {
-            PostCard({ item: item })
-          }, (item: NewsItem) => item.id.toString())
+          .margin({ bottom: 12 })
+
+          if (this.errorMessage.length > 0) {
+            Text(this.errorMessage)
+              .fontSize(14)
+              .fontColor('#c0392b')
+              .width('100%')
+              .padding(12)
+              .borderRadius(8)
+              .backgroundColor('#fdeceb')
+              .margin({ bottom: 12 })
+          }
+
+          if (this.loading) {
+            Column({ space: 12 }) {
+              LoadingProgress()
+                .width(36)
+                .height(36)
+                .color('#2f6fed')
+
+              Text('加载中...')
+                .fontSize(16)
+                .fontColor('#666666')
+            }
+            .width('100%')
+            .margin({ top: 60 })
+          } else {
+            ForEach(this.newsList, (item: NewsItem) => {
+              Column() {
+                PostCard({ item: item })
+              }
+              .width('100%')
+              .onClick(() => {
+                this.openNewsDetail(item)
+              })
+            }, (item: NewsItem) => item.id.toString())
+          }
         }
+        .width('100%')
+        .padding(12)
       }
       .width('100%')
-      .padding(12)
+      .height('100%')
     }
+    .title('MyApplication3 新闻列表')
+    .titleMode(NavigationTitleMode.Mini)
+    .mode(NavigationMode.Stack)
+    .navDestination(this.pageMap)
     .width('100%')
     .height('100%')
     .backgroundColor('#f4f4f4')
